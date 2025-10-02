@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>かずきちによるめぐきちのための体調管理</title>
+  <style>
+    body { font-family: sans-serif; margin: 20px; }
+    label { margin-right: 10px; }
+    .saved { color: green; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>めぐきち体調管理</h1>
+
+  <label>今日はいつ？:
+    <input type="date" id="dateInput">
+  </label>
+
+  <!-- ピル確認 -->
+  <div>
+    <p><strong>ピルを飲んだでござるか？</strong></p>
+    <label><input type="radio" name="pill" value="yes"> 飲んだっピ</label>
+    <label><input type="radio" name="pill" value="no"> 飲んでないっピ</label>
+  </div>
+
+  <!-- 今日の体調 -->
+  <div>
+    <p><strong>今日の体調（複数選択可）</strong></p>
+    <label><input type="checkbox" value="元気" class="condition"> 元気</label>
+    <label><input type="checkbox" value="だるい" class="condition"> だるい</label>
+    <label><input type="checkbox" value="頭痛" class="condition"> 頭痛</label>
+    <label><input type="checkbox" value="発熱" class="condition"> 発熱</label>
+    <label><input type="checkbox" value="腹痛" class="condition"> 腹痛</label>
+    <label><input type="checkbox" value="吐き気" class="condition"> 吐き気</label>
+    <label><input type="checkbox" value="陰部のかゆみ" class="condition"> 陰部のかゆかゆ</label>
+    <label><input type="checkbox" value="普通" class="condition"> 別に普通でちゅ</label>
+  </div>
+
+  <!-- おりものの状態 -->
+  <div>
+    <p><strong>おりものの状態（複数選択可）</strong></p>
+    <label><input type="checkbox" value="普段通り" class="discharge"> 普段通り</label>
+    <label><input type="checkbox" value="多い" class="discharge"> 多い</label>
+    <label><input type="checkbox" value="少ない" class="discharge"> 少ない</label>
+  </div>
+
+  <!-- エッチ -->
+  <div>
+    <p><strong>かずきちとおせっせ</strong></p>
+    <label><input type="radio" name="h" value="yes"> しちゃった</label>
+    <label><input type="radio" name="h" value="no"> できなかった</label>
+    <label><input type="radio" name="h" value="yyes"> ぬるぬるだった</label>
+
+  </div>
+
+ <!-- 会った -->
+  <div>
+    <p><strong>かずきちと会った</strong></p>
+    <label><input type="radio" name="kazukiti" value="会えた">会えた</label>
+    <label><input type="radio" name="kazukiti" value="会えなかった"> 会えなかった</label>
+  </div>
+
+
+  <!-- コメント -->
+  <div>
+    <p><strong>一言コメンティーヌ</strong></p>
+    <textarea id="comment" rows="3" cols="40"></textarea>
+  </div>
+
+  <button id="saveBtn">保存しまちゅ</button>
+  <span id="status"></span>
+
+  <script>
+    const dateInput = document.getElementById("dateInput");
+    const comment = document.getElementById("comment");
+    const saveBtn = document.getElementById("saveBtn");
+    const status = document.getElementById("status");
+
+    function getSelectedRadio(name) {
+      const radios = document.querySelectorAll(`input[name="${name}"]`);
+      for (const r of radios) {
+        if (r.checked) return r.value;
+      }
+      return "";
+    }
+
+    function setSelectedRadio(name, value) {
+      const radios = document.querySelectorAll(`input[name="${name}"]`);
+      radios.forEach(r => r.checked = (r.value === value));
+    }
+
+    function getCheckedValues(cls) {
+      return [...document.querySelectorAll("." + cls + ":checked")].map(el => el.value);
+    }
+
+    function setCheckedValues(cls, values) {
+      document.querySelectorAll("." + cls).forEach(el => {
+        el.checked = values.includes(el.value);
+      });
+    }
+
+    // データ取得
+    function loadRecord(date) {
+      const data = JSON.parse(localStorage.getItem("records") || "{}");
+      return data[date] || null;
+    }
+
+    // データ保存
+    function saveRecord(date, record) {
+      const data = JSON.parse(localStorage.getItem("records") || "{}");
+      data[date] = record;
+      localStorage.setItem("records", JSON.stringify(data));
+    }
+
+    // 日付変更時に読み込み
+    dateInput.addEventListener("change", () => {
+      const record = loadRecord(dateInput.value);
+      if (record) {
+        setSelectedRadio("pill", record.pill);
+        setCheckedValues("condition", record.condition || []);
+        setCheckedValues("discharge", record.discharge || []);
+        setSelectedRadio("h", record.h);
+        setSelectedRadio("kazukiti", record.kazukiti);
+
+        comment.value = record.comment;
+      } else {
+        setSelectedRadio("pill", "");
+        setCheckedValues("condition", []);
+        setCheckedValues("discharge", []);
+        setSelectedRadio("h", "");
+        setSelectedRadio("kazukiti", "");
+        comment.value = "";
+      }
+    });
+
+    // 保存ボタン処理
+    saveBtn.addEventListener("click", () => {
+      if (!dateInput.value) {
+        alert("日付を選んでネ");
+        return;
+      }
+      const record = {
+        pill: getSelectedRadio("pill"),
+        condition: getCheckedValues("condition"),
+        discharge: getCheckedValues("discharge"),
+        h: getSelectedRadio("h"),
+        kazukiti: getSelectedRadio("kazukiti"),
+        comment: comment.value
+      };
+      saveRecord(dateInput.value, record);
+      status.textContent = "保存したヨ";
+      status.className = "saved";
+      setTimeout(() => status.textContent = "", 2000);
+    });
+  </script>
+</body>
+</html>
